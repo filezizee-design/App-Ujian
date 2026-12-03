@@ -2414,7 +2414,12 @@ apiKey: "AIzaSyCwftnSfR99xQPI7gaYUW1Tmh6FANTc0Bk",
         const ansNorm = normalisasiTeks(answerText);
         const points = Number(q.points) || 10;
         const mode = q.mode || 'keyword';
-        const keywords = String(q.keywords || '').split(',').map(k => k.trim()).filter(Boolean);
+        const rawKeywordsStr = String(q.keywords || '').trim();
+        let keywords = rawKeywordsStr.includes(',')
+          ? rawKeywordsStr.split(',').map(k => k.trim()).filter(Boolean)
+          : (mode === 'exact'
+              ? (rawKeywordsStr ? [rawKeywordsStr] : [])
+              : [...new Set(normalisasiTeks(rawKeywordsStr).split(' ').filter(w => w.length >= 3))]);
 
         maxScore += points;
         let score = 0;
@@ -2442,7 +2447,11 @@ apiKey: "AIzaSyCwftnSfR99xQPI7gaYUW1Tmh6FANTc0Bk",
                 missed.push(k);
               }
             });
-            score = Math.round((matched.length / keywords.length) * points);
+            // Minimal 3 kata/kata kunci yang sesuai sudah mendapat nilai bobot maksimal
+            const targetMaksimal = Math.min(3, keywords.length);
+            score = matched.length >= targetMaksimal
+              ? points
+              : Math.round((matched.length / targetMaksimal) * points);
           }
         } else {
           missed.push(...keywords);
@@ -2816,7 +2825,7 @@ apiKey: "AIzaSyCwftnSfR99xQPI7gaYUW1Tmh6FANTc0Bk",
             <div>
               <label class="block text-[11px] text-slate-400 mb-1">Mode Penilaian Otomatis</label>
               <select class="e-mode w-full p-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400">
-                <option value="keyword" ${(q.mode || 'keyword') === 'keyword' ? 'selected' : ''}>Kata Kunci (Fleksibel & Proporsional)</option>
+                <option value="keyword" ${(q.mode || 'keyword') === 'keyword' ? 'selected' : ''}>Kata Kunci (Min. 3 Cocok = Nilai Penuh)</option>
                 <option value="exact" ${q.mode === 'exact' ? 'selected' : ''}>Jawaban Persis / Isian Singkat</option>
               </select>
             </div>
